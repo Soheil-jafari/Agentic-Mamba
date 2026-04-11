@@ -1,14 +1,4 @@
-"""
-ONE-COMMAND agent demo script.
 
-Runs the full LangChain ReAct risk agent on a sample asset and prints
-the intervention plan to the terminal.
-
-Usage:
-    python scripts/run_agent_demo.py
-    python scripts/run_agent_demo.py --unit-id 5
-    python scripts/run_agent_demo.py --no-llm  # uses mock output (no API key needed)
-"""
 
 from __future__ import annotations
 
