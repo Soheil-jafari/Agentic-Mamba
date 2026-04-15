@@ -90,13 +90,20 @@ with st.sidebar:
 
     # Full agent assessment
     st.subheader("🤖 Agent Assessment")
-    st.caption("Requires OPENAI_API_KEY — takes ~30s")
+    api_key_input = st.text_input("OpenAI API Key", type="password", placeholder="sk-...")
+    st.caption("Takes ~30s")
+
     if st.button("▶ Run Full Agent Assessment", use_container_width=True):
-        with st.spinner("Running LangChain ReAct agent … (may take 30–60s)"):
-            agent_result = api_post("/agent/intervene", {"unit_id": unit_id}, timeout=120)
-            if agent_result:
-                st.session_state["agent_result"] = agent_result
-                st.success("Agent assessment complete!")
+        if not api_key_input:
+            st.error("Please enter an OpenAI API Key above.")
+        else:
+            with st.spinner("Running LangChain ReAct agent … (may take 30–60s)"):
+                # We add the key to the payload here
+                payload = {"unit_id": unit_id, "api_key": api_key_input}
+                agent_result = api_post("/agent/intervene", payload, timeout=120)
+                if agent_result:
+                    st.session_state["agent_result"] = agent_result
+                    st.success("Agent assessment complete!")
 
     st.divider()
     st.caption(f"API: {API_BASE}")

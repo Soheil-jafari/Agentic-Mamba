@@ -3,6 +3,7 @@ POST /agent/intervene — Run the full LangChain ReAct risk agent.
 """
 
 from __future__ import annotations
+import os
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from loguru import logger
@@ -28,18 +29,10 @@ def _get_executor():
 
 @router.post("/intervene", response_model=AgentInterventionResponse)
 async def agent_intervene(request: AgentInterventionRequest) -> AgentInterventionResponse:
-    """
-    Run the full Agentic pipeline for an asset:
-    1. Query asset history
-    2. Run Mamba inference
-    3. Explain with SHAP
-    4. Generate intervention plan
+    # Temporarily set the environment variable if the user provided one
+    if request.api_key:
+        os.environ["OPENAI_API_KEY"] = request.api_key
 
-    - **unit_id**: Asset unit identifier.
-
-    Note: Requires OPENAI_API_KEY to be set in the environment.
-    This endpoint may take 15–60 seconds depending on the LLM response time.
-    """
     executor = _get_executor()
 
     try:
