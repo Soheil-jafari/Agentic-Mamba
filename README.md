@@ -1,15 +1,14 @@
 # Agentic-Mamba: Autonomous Risk & Intervention Engine
 
-[![Live Demo](https://img.shields.io/badge/%F0%9F%9A%80%20Live%20Demo-Cloud%20Run-4285F4?style=for-the-badge)](https://REPLACE-ME-AFTER-DEPLOY.a.run.app/docs)
+[![Live Demo](https://img.shields.io/badge/%F0%9F%9A%80%20Live%20Demo-Cloud%20Run-4285F4?style=for-the-badge)](https://agentic-mamba-107202674086.us-central1.run.app/docs)
 [![Python](https://img.shields.io/badge/Python-3.11-blue)](https://python.org)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.1%2B-EE4C2C)](https://pytorch.org)
-[![LangChain](https://img.shields.io/badge/LangChain-0.2%2B-1C3C3C)](https://langchain.com)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688)](https://fastapi.tiangolo.com)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.35-FF4B4B)](https://streamlit.io)
 [![R²](https://img.shields.io/badge/R%C2%B2-0.987-brightgreen)](#model-performance)
 [![Cloud Run](https://img.shields.io/badge/Deployed%20on-Google%20Cloud%20Run-4285F4?logo=google-cloud)](#deployment)
 
-> **🚀 Live Demo:** <https://REPLACE-ME-AFTER-DEPLOY.a.run.app/docs> — interactive Swagger UI on Google Cloud Run. First request may take ~15 s (cold start, scales to zero).
+> **🚀 Live Demo:** <https://agentic-mamba-107202674086.us-central1.run.app/docs> — interactive Swagger UI on Google Cloud Run. First request may take ~15 s (cold start, scales to zero).
 
 > **Decentralised Multi-Agent System for Industrial Predictive Maintenance.**
 > A fleet of autonomous engine agents each run local Mamba SSM inference and SHAP analysis, then negotiate via a blackboard protocol to allocate the single maintenance crew to the highest-risk asset.
@@ -102,7 +101,7 @@ There are **three** ways to try this project:
 
 ```bash
 # Clone
-git clone https://github.com/YOUR_USERNAME/Agentic-Mamba.git
+git clone https://github.com/Soheil-jafari/Agentic-Mamba.git
 cd Agentic-Mamba
 
 # Install dependencies
@@ -323,7 +322,7 @@ Deferred: [1, 5, 2]
 | `POST` | `/mas/bus/reset` | Start a new negotiation cycle |
 | `POST` | `/mas/run` | Full fleet simulation — sense → infer → explain → bid → negotiate → decide |
 
-Interactive docs: `http://localhost:8000/docs` (or `<cloud-run-url>/docs` for the live demo)
+Interactive docs: `http://localhost:8000/docs` (or `https://agentic-mamba-107202674086.us-central1.run.app/docs` for the live demo)
 
 ---
 
@@ -368,7 +367,7 @@ docker-compose up dashboard
 
 ## Deployment
 
-The FastAPI backend runs on **Google Cloud Run** — fully managed, serverless, auto-scaling to zero when idle. The live demo linked at the top of this README points at the `agentic-mamba` Cloud Run service deployed in `europe-west2` (London).
+The FastAPI backend runs on **Google Cloud Run** — fully managed, serverless, auto-scaling to zero when idle. The live demo linked at the top of this README points at the `agentic-mamba` Cloud Run service deployed in `us-central1` (Iowa).
 
 ### Why Cloud Run?
 
@@ -381,20 +380,20 @@ The FastAPI backend runs on **Google Cloud Run** — fully managed, serverless, 
 
 ```bash
 # Health check (should return 200 OK with model_loaded=true)
-curl https://<your-cloud-run-url>/health
+curl https://agentic-mamba-107202674086.us-central1.run.app/health
 
 # Run a RUL prediction for engine #1
-curl -X POST https://<your-cloud-run-url>/predict \
+curl -X POST https://agentic-mamba-107202674086.us-central1.run.app/predict \
   -H 'Content-Type: application/json' \
   -d '{"unit_id": 1, "window_size": 30}'
 
 # Run a full multi-agent negotiation cycle — the flagship demo
-curl -X POST https://<your-cloud-run-url>/mas/run \
+curl -X POST https://agentic-mamba-107202674086.us-central1.run.app/mas/run \
   -H 'Content-Type: application/json' \
   -d '{"cycle": 1, "n_workers": 4}'
 ```
 
-Interactive Swagger UI: **`<your-cloud-run-url>/docs`**
+Interactive Swagger UI: **`https://agentic-mamba-107202674086.us-central1.run.app/docs`**
 
 ### Deploying your own copy
 
