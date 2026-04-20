@@ -1,0 +1,61 @@
+﻿# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+
+# Virtual envs (big, not needed in build context)
+.venv/
+venv/
+env/
+ENV/
+
+# Git metadata
+.git/
+.gitignore
+.gitattributes
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Notebooks (not needed at runtime)
+notebooks/
+*.ipynb
+*.ipynb_checkpoints/
+
+# Tests (not needed at runtime)
+tests/
+
+# Secrets (never upload these)
+.env
+.env.*
+!.env.example
+credentials.json
+service-account*.json
+gcp-key*.json
+*-key.json
+key.json
+
+# Data (regenerated in build by setup_data.py)
+data/raw/
+data/processed/X_*.npy
+data/processed/y_*.npy
+
+# Logs
+*.log
+logs/
+
+# Docker metadata (not needed at build time)
+.docker/
+
+# Local tooling
+.claude/
+
+# NOTE: checkpoints/ is NOT excluded here.
+# We want mamba_rul.pt to be copied into the Docker image.
+# .dockerignore still excludes checkpoints/*.tar, *.zip, epoch_*.pt separately.
