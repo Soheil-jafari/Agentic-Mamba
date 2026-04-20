@@ -15,7 +15,7 @@ from typing import Optional
 
 import numpy as np
 import torch
-from langchain.tools import Tool
+from langchain_classic.tools import Tool
 from loguru import logger
 
 from src.data.database import get_asset_history, init_db
@@ -79,9 +79,13 @@ def _run_model_inference(input_str: str) -> str:
     try:
         try:
             params = json.loads(input_str)
-            unit_id = int(params.get("unit_id", input_str))
-            window_size = int(params.get("window_size", 30))
-        except (json.JSONDecodeError, ValueError):
+            if isinstance(params, dict):
+                unit_id = int(params.get("unit_id", input_str))
+                window_size = int(params.get("window_size", 30))
+            else:
+                unit_id = int(params)
+                window_size = 30
+        except (json.JSONDecodeError, ValueError, AttributeError):
             unit_id = int(input_str.strip())
             window_size = 30
 

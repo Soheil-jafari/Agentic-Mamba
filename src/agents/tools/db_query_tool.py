@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from langchain.tools import Tool
+from langchain_classic.tools import Tool
 from loguru import logger
 
 from src.data.database import get_asset, get_asset_history, get_prediction_history, init_db
@@ -29,9 +29,13 @@ def _query_asset_history(input_str: str) -> str:
         # Try JSON parse first
         try:
             params = json.loads(input_str)
-            unit_id = int(params.get("unit_id", input_str))
-            last_n = int(params.get("last_n", 20))
-        except (json.JSONDecodeError, ValueError):
+            if isinstance(params, dict):
+                unit_id = int(params.get("unit_id", input_str))
+                last_n = int(params.get("last_n", 20))
+            else:
+                unit_id = int(params)
+                last_n = 20
+        except (json.JSONDecodeError, ValueError, AttributeError):
             unit_id = int(input_str.strip())
             last_n = 20
 

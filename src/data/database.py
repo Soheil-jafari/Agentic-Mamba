@@ -123,8 +123,8 @@ def init_db(db_url: Optional[str] = None) -> None:
     db_url = db_url or get_db_url()
 
     # SQLite needs check_same_thread=False in single-process mode
-    connect_args = {"check_same_thread": False} if db_url.startswith("sqlite") else {}
-    _engine = create_engine(db_url, connect_args=connect_args, echo=False)
+    connect_args = {"check_same_thread": False, "timeout": 10} if db_url.startswith("sqlite") else {}
+    _engine = create_engine(db_url, connect_args=connect_args, echo=False, pool_pre_ping=True)
     Base.metadata.create_all(_engine)
     _SessionLocal = sessionmaker(bind=_engine, expire_on_commit=False)
     logger.info(f"Database initialised: {db_url}")

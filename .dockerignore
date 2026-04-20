@@ -1,0 +1,79 @@
+# ── Python caches ──────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ── Virtual envs ───────────────────────────────────────────────
+env/
+venv/
+.venv/
+ENV/
+
+# ── Local / IDE / OS ───────────────────────────────────────────
+.git/
+.gitignore
+.gitattributes
+.github/
+.idea/
+.vscode/
+.claude/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# ── Secrets (must NEVER be baked into the image) ──────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+service-account*.json
+gcp-key*.json
+
+# ── Notebooks / exploration / docs (not needed at runtime) ─────
+notebooks/
+*.ipynb
+*.ipynb_checkpoints/
+DEPLOYMENT.md
+docker-compose.yml
+
+# ── Tests (not needed at runtime) ──────────────────────────────
+tests/
+
+# ── Large data — keep SQLite DB + scaler, drop the rest ───────
+# NOTE: The Dockerfile runs `python scripts/setup_data.py --dataset synthetic`
+# at build time, which regenerates data/raw/ and data/processed/*.npy inside
+# the container. These rules only shrink the build context uploaded from the
+# host; the seeded data/assets.db, X_train.npy, and scaler.pkl produced by
+# the RUN step are baked into the final image.
+data/raw/
+data/processed/X_*.npy
+data/processed/y_*.npy
+!data/processed/scaler.pkl
+
+# ── Checkpoint housekeeping — keep the .pt file baked in ──────
+checkpoints/*.tar
+checkpoints/*.zip
+checkpoints/epoch_*.pt
+
+# ── Logs ───────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Docker ─────────────────────────────────────────────────────
+.docker/
+Dockerfile
+.dockerignore

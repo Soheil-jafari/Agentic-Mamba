@@ -56,8 +56,12 @@ def main(
     val_size = data_cfg["val_size"]
 
     # Step 1: Download / generate data
-    console.print("\n[bold cyan]Step 1/4:[/] Downloading / generating dataset …")
-    download_cmapss(raw_path)
+    force_synthetic = dataset.lower() == "synthetic"
+    console.print(
+        f"\n[bold cyan]Step 1/4:[/] "
+        f"{'Generating synthetic dataset (offline)' if force_synthetic else 'Downloading / generating dataset'} …"
+    )
+    download_cmapss(raw_path, force_synthetic=force_synthetic)
 
     # Step 2: Load raw data
     console.print("[bold cyan]Step 2/4:[/] Loading raw data …")

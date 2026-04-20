@@ -36,7 +36,7 @@ class AgentInterventionRequest(BaseModel):
     """Request body for POST /agent/intervene."""
 
     unit_id: int = Field(..., description="Asset unit identifier", ge=1)
-    api_key: Optional[str] = Field(None, description="OpenAI API Key provided via UI")
+    openai_api_key: Optional[str] = Field(None, description="Optional OpenAI API key (overrides env var)")
 
 
 class AgentInterventionResponse(BaseModel):

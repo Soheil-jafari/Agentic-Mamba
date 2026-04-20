@@ -61,7 +61,7 @@ def api_post(endpoint: str, payload: dict, timeout: int = 120) -> dict | None:
 # ── Sidebar ───────────────────────────────────────────────────────────
 
 with st.sidebar:
-    st.image("https://img.shields.io/badge/Agentic--Mamba-v1.0-blue?style=for-the-badge", use_column_width=True)
+    st.image("https://img.shields.io/badge/Agentic--Mamba-v1.0-blue?style=for-the-badge", use_container_width=True)
     st.title("⚙️ Agentic-Mamba")
     st.caption("Autonomous Risk & Intervention Engine")
     st.divider()
@@ -90,20 +90,22 @@ with st.sidebar:
 
     # Full agent assessment
     st.subheader("🤖 Agent Assessment")
-    api_key_input = st.text_input("OpenAI API Key", type="password", placeholder="sk-...")
-    st.caption("Takes ~30s")
-
+    openai_key = st.text_input(
+        "OpenAI API Key (optional)",
+        type="password",
+        placeholder="sk-... (leave blank for local mode)",
+        help="If provided, uses GPT-4o for LLM-orchestrated reasoning. Leave blank to run fully locally.",
+    )
+    st.caption("Works without API key — runs local tools only.")
     if st.button("▶ Run Full Agent Assessment", use_container_width=True):
-        if not api_key_input:
-            st.error("Please enter an OpenAI API Key above.")
-        else:
-            with st.spinner("Running LangChain ReAct agent … (may take 30–60s)"):
-                # We add the key to the payload here
-                payload = {"unit_id": unit_id, "api_key": api_key_input}
-                agent_result = api_post("/agent/intervene", payload, timeout=120)
-                if agent_result:
-                    st.session_state["agent_result"] = agent_result
-                    st.success("Agent assessment complete!")
+        with st.spinner("Running agent pipeline … (may take 15–60s)"):
+            payload = {"unit_id": unit_id}
+            if openai_key.strip():
+                payload["openai_api_key"] = openai_key.strip()
+            agent_result = api_post("/agent/intervene", payload, timeout=120)
+            if agent_result:
+                st.session_state["agent_result"] = agent_result
+                st.success("Agent assessment complete!")
 
     st.divider()
     st.caption(f"API: {API_BASE}")

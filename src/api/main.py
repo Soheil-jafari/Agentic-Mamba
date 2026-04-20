@@ -66,7 +66,7 @@ def create_app() -> FastAPI:
     app.include_router(mas.router)
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
-    async def health_check() -> HealthResponse:
+    def health_check() -> HealthResponse:
         """System health check endpoint."""
         from pathlib import Path
 

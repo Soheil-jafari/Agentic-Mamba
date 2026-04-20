@@ -154,8 +154,10 @@ class EngineAgent:
             (shap_urgency_score, top_feature_names)
         """
         try:
-            # Move model to CPU for gradient attribution (avoids CUDA thread conflicts)
-            model_cpu = self.model.cpu()
+            import copy
+            # Deep-copy the model onto CPU so we never touch the shared CUDA model
+            # from a parallel thread — avoids race conditions in run_fleet_cycle.
+            model_cpu = copy.deepcopy(self.model).cpu()
             model_cpu.eval()
             x_tensor = torch.from_numpy(X_scaled).unsqueeze(0).float().requires_grad_(True)
             output = model_cpu(x_tensor)
@@ -172,13 +174,10 @@ class EngineAgent:
             urgency = float(np.mean(top_vals[:3]) / (np.max(list(importance.values())) + 1e-8))
             urgency = round(min(1.0, urgency), 4)
 
-            # Restore model to original device
-            self.model.to(self.device)
             return urgency, top_names
 
         except Exception as exc:
             logger.warning(f"Unit {self.unit_id} SHAP failed ({exc}), using fallback urgency")
-            self.model.to(self.device)
             return 0.5, self.feature_cols[:5]
 
     # ── Step 4: Compose Bid ───────────────────────────────────────────

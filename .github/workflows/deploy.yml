@@ -1,0 +1,82 @@
+name: Build & Deploy to Cloud Run
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'notebooks/**'
+      - 'tests/**'
+      - 'dashboard/**'
+  workflow_dispatch:
+
+env:
+  SERVICE_NAME: agentic-mamba
+  REGION: europe-west2
+  IMAGE: gcr.io/${{ secrets.GCP_PROJECT_ID }}/agentic-mamba
+
+jobs:
+  deploy:
+    name: Build & Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+
+      - name: Build & push image via Cloud Build
+        run: |
+          gcloud builds submit \
+            --tag "$IMAGE:${{ github.sha }}" \
+            --tag "$IMAGE:latest" \
+            --timeout=1200s \
+            .
+
+      - name: Deploy to Cloud Run
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE_NAME }}
+          region: ${{ env.REGION }}
+          image: ${{ env.IMAGE }}:${{ github.sha }}
+          flags: >-
+            --allow-unauthenticated
+            --memory=2Gi
+            --cpu=2
+            --timeout=300
+            --max-instances=3
+            --min-instances=0
+            --port=8080
+            --set-env-vars=CHECKPOINT_PATH=checkpoints/mamba_rul.pt,DB_URL=sqlite:///data/assets.db
+
+      - name: Smoke-test /health
+        run: |
+          URL=$(gcloud run services describe "$SERVICE_NAME" \
+                  --region "$REGION" \
+                  --format='value(status.url)')
+          echo "Deployed: $URL"
+          # Retry a few times in case of cold start
+          for i in 1 2 3 4 5; do
+            if curl -fsS "$URL/health" > /tmp/health.json; then
+              cat /tmp/health.json
+              exit 0
+            fi
+            echo "Attempt $i failed; waiting 10 s…"
+            sleep 10
+          done
+          echo "Health check failed after 5 attempts."
+          exit 1

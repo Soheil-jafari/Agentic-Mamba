@@ -23,7 +23,7 @@ router = APIRouter(prefix="/assets", tags=["assets"])
 
 
 @router.get("", response_model=AssetListResponse)
-async def list_assets() -> AssetListResponse:
+def list_assets() -> AssetListResponse:
     """List all registered assets in the database."""
     with get_session() as session:
         assets = session.execute(select(Asset).order_by(Asset.unit_id)).scalars().all()
@@ -34,7 +34,7 @@ async def list_assets() -> AssetListResponse:
 
 
 @router.get("/{unit_id}/history", response_model=AssetHistoryResponse)
-async def get_history(
+def get_history(
     unit_id: int,
     last_n: int = Query(default=50, ge=1, le=500, description="Number of most recent records"),
 ) -> AssetHistoryResponse:

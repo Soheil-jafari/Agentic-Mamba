@@ -16,8 +16,8 @@ import os
 from typing import Any, Dict, Optional
 
 import yaml
-from langchain.agents import AgentExecutor, create_react_agent
-from langchain.prompts import PromptTemplate
+from langchain_classic.agents import AgentExecutor, create_react_agent
+from langchain_classic.prompts import PromptTemplate
 from langchain_openai import ChatOpenAI
 from loguru import logger
 

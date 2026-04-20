@@ -19,7 +19,7 @@ from typing import Optional
 
 import numpy as np
 import torch
-from langchain.tools import Tool
+from langchain_classic.tools import Tool
 from loguru import logger
 
 from src.data.database import get_asset_history, init_db
@@ -81,8 +81,8 @@ def _run_shap_explanation(input_str: str) -> str:
     try:
         try:
             params = json.loads(input_str)
-            unit_id = int(params.get("unit_id", input_str))
-        except (json.JSONDecodeError, ValueError):
+            unit_id = int(params.get("unit_id", input_str)) if isinstance(params, dict) else int(params)
+        except (json.JSONDecodeError, ValueError, AttributeError):
             unit_id = int(input_str.strip())
 
         init_db()
@@ -95,98 +95,41 @@ def _run_shap_explanation(input_str: str) -> str:
         if X_window is None:
             return json.dumps({"error": f"No data for unit_id={unit_id}"})
 
-        model, scaler, background = _load_resources()
+        from src.agents.tools.model_inference_tool import _load_model_and_scaler
+        model, scaler = _load_model_and_scaler()
 
         if scaler is not None:
             X_scaled = scaler.transform(X_window).astype(np.float32)
         else:
-            X_scaled = X_window
+            X_scaled = X_window.astype(np.float32)
 
-        device = torch.device("cpu")  # SHAP works best on CPU
-        model_cpu = model.cpu()
+        # Gradient attribution — fast and correct for neural networks.
+        # KernelExplainer is intentionally avoided: with window=30 × features=17
+        # it requires ~51,000 forward passes and would hang for minutes.
+        feature_cols = get_feature_columns()
+        device = next(model.parameters()).device
+        x_tensor = torch.from_numpy(X_scaled).unsqueeze(0).float().to(device)
+        x_tensor.requires_grad_(True)
+        output = model(x_tensor)
+        output.backward()
+        grads = x_tensor.grad.abs().squeeze(0).mean(dim=0).detach().cpu().numpy()
 
-        try:
-            import shap
+        importance = {col: float(grads[i]) for i, col in enumerate(feature_cols)}
+        sorted_feats = sorted(importance.items(), key=lambda x: x[1], reverse=True)[:10]
 
-            # Wrapper: takes (N, L*F) flat array, outputs (N,) predictions
-            feature_cols = get_feature_columns()
-            n_features = len(feature_cols)
-
-            def model_wrapper(X_flat: np.ndarray) -> np.ndarray:
-                X_3d = X_flat.reshape(-1, window_size, n_features)
-                t = torch.from_numpy(X_3d.astype(np.float32))
-                with torch.no_grad():
-                    return model_cpu(t).numpy()
-
-            # Use KernelExplainer with a small background
-            if background is not None:
-                if scaler is not None:
-                    bg_scaled = background.reshape(len(background), -1)
-                    # Flatten
-                    bg_flat = background.reshape(len(background), -1)
-                else:
-                    bg_flat = background.reshape(len(background), -1)
-
-                # Only use 10 background samples for speed
-                bg_flat = bg_flat[:10].astype(np.float32)
-            else:
-                bg_flat = np.zeros((5, window_size * n_features), dtype=np.float32)
-
-            explainer = shap.KernelExplainer(model_wrapper, bg_flat, silent=True)
-            x_flat = X_scaled.reshape(1, -1).astype(np.float32)
-            shap_values = explainer.shap_values(x_flat, nsamples=100, silent=True)
-
-            # shap_values shape: (1, window_size * n_features)
-            sv = np.abs(shap_values[0]).reshape(window_size, n_features)
-            # Mean importance across time steps
-            mean_importance = sv.mean(axis=0)  # (n_features,)
-
-            feature_importance = {
-                col: float(mean_importance[i]) for i, col in enumerate(feature_cols)
-            }
-            # Sort by importance
-            sorted_feats = sorted(feature_importance.items(), key=lambda x: x[1], reverse=True)
-            top_10 = sorted_feats[:10]
-
-            result = {
-                "unit_id": unit_id,
-                "method": "SHAP KernelExplainer",
-                "top_features": [
-                    {"feature": name, "shap_importance": round(val, 6)}
-                    for name, val in top_10
-                ],
-                "explanation": (
-                    f"The top contributing features to the risk prediction for unit {unit_id} are: "
-                    + ", ".join(f"{name} (SHAP={val:.4f})" for name, val in top_10[:3])
-                    + ". High values in these sensors are driving the elevated risk score."
-                ),
-            }
-
-        except Exception as shap_err:
-            logger.warning(f"SHAP failed ({shap_err}), falling back to gradient-based importance.")
-            # Gradient-based fallback
-            x_tensor = torch.from_numpy(X_scaled).unsqueeze(0).requires_grad_(True)
-            output = model_cpu(x_tensor)
-            output.backward()
-            grads = x_tensor.grad.abs().squeeze(0).mean(dim=0).detach().numpy()
-
-            feature_cols = get_feature_columns()
-            importance = {col: float(grads[i]) for i, col in enumerate(feature_cols)}
-            sorted_feats = sorted(importance.items(), key=lambda x: x[1], reverse=True)[:10]
-
-            result = {
-                "unit_id": unit_id,
-                "method": "Gradient Attribution (fallback)",
-                "top_features": [
-                    {"feature": name, "importance": round(val, 6)}
-                    for name, val in sorted_feats
-                ],
-                "explanation": (
-                    f"Top features driving risk for unit {unit_id}: "
-                    + ", ".join(f"{name}" for name, _ in sorted_feats[:3])
-                    + ". These sensors show the highest gradient sensitivity."
-                ),
-            }
+        result = {
+            "unit_id": unit_id,
+            "method": "Gradient Attribution",
+            "top_features": [
+                {"feature": name, "shap_importance": round(val, 6)}
+                for name, val in sorted_feats
+            ],
+            "explanation": (
+                f"Top features driving risk for unit {unit_id}: "
+                + ", ".join(f"{name} (grad={val:.4f})" for name, val in sorted_feats[:3])
+                + ". These sensors show the highest gradient sensitivity."
+            ),
+        }
 
         logger.debug(f"SHAP explanation for unit_id={unit_id}: {len(result['top_features'])} features")
         return json.dumps(result, indent=2)

@@ -36,14 +36,18 @@ CMAPSS_URL = (
 CMAPSS_FALLBACK = None
 
 
-def download_cmapss(raw_path: str | Path) -> Path:
+def download_cmapss(raw_path: str | Path, force_synthetic: bool = False) -> Path:
     """
     Attempt to download the CMAPSS dataset to *raw_path*.
 
-    Falls back to generating synthetic data if the download fails.
+    Falls back to generating synthetic data if the download fails, or if
+    *force_synthetic* is True (skips the network call entirely — used in
+    Docker builds where reliability matters more than fidelity).
 
     Args:
         raw_path: Directory where raw files will be saved.
+        force_synthetic: If True, skip the download attempt and generate
+            synthetic data directly.
 
     Returns:
         Path to the directory containing the data files.
@@ -54,6 +58,11 @@ def download_cmapss(raw_path: str | Path) -> Path:
     target_file = raw_path / "train_FD001.txt"
     if target_file.exists():
         logger.info("CMAPSS data already present, skipping download.")
+        return raw_path
+
+    if force_synthetic:
+        logger.info("force_synthetic=True — skipping download, generating synthetic data.")
+        _generate_synthetic_cmapss(raw_path)
         return raw_path
 
     logger.info("Attempting to download NASA CMAPSS dataset …")

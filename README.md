@@ -1,11 +1,15 @@
 # Agentic-Mamba: Autonomous Risk & Intervention Engine
 
+[![Live Demo](https://img.shields.io/badge/%F0%9F%9A%80%20Live%20Demo-Cloud%20Run-4285F4?style=for-the-badge)](https://REPLACE-ME-AFTER-DEPLOY.a.run.app/docs)
 [![Python](https://img.shields.io/badge/Python-3.11-blue)](https://python.org)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.1%2B-EE4C2C)](https://pytorch.org)
 [![LangChain](https://img.shields.io/badge/LangChain-0.2%2B-1C3C3C)](https://langchain.com)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688)](https://fastapi.tiangolo.com)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.35-FF4B4B)](https://streamlit.io)
 [![R²](https://img.shields.io/badge/R%C2%B2-0.987-brightgreen)](#model-performance)
+[![Cloud Run](https://img.shields.io/badge/Deployed%20on-Google%20Cloud%20Run-4285F4?logo=google-cloud)](#deployment)
+
+> **🚀 Live Demo:** <https://REPLACE-ME-AFTER-DEPLOY.a.run.app/docs> — interactive Swagger UI on Google Cloud Run. First request may take ~15 s (cold start, scales to zero).
 
 > **Decentralised Multi-Agent System for Industrial Predictive Maintenance.**
 > A fleet of autonomous engine agents each run local Mamba SSM inference and SHAP analysis, then negotiate via a blackboard protocol to allocate the single maintenance crew to the highest-risk asset.
@@ -84,7 +88,13 @@ Raw sensor tensors **never leave the edge**. The `EngineBid` Pydantic schema enf
 
 ## Quick Start
 
-### Prerequisites
+There are **three** ways to try this project:
+
+1. **🚀 Live demo on Cloud Run** — hit the public URL above, no install required. First call cold-starts in ~15 s.
+2. **🐳 Local Docker** — `docker build -t agentic-mamba . && docker run -p 8080:8080 agentic-mamba`, then open <http://localhost:8080/docs>.
+3. **🐍 Local Python** — clone, `pip install -r requirements.txt`, follow the 3-step workflow below.
+
+### Prerequisites (local install)
 
 - Python 3.11+
 - PyTorch 2.1+ (CPU works; CUDA recommended for speed)
@@ -311,10 +321,9 @@ Deferred: [1, 5, 2]
 | `GET` | `/mas/bus/decision` | Any agent reads the decision |
 | `GET` | `/mas/bus/status` | Bus health and state |
 | `POST` | `/mas/bus/reset` | Start a new negotiation cycle |
-| `POST` | `/mas/negotiate` | Trigger coordinator negotiation |
-| `POST` | `/mas/simulate` | Full fleet simulation in one call |
+| `POST` | `/mas/run` | Full fleet simulation — sense → infer → explain → bid → negotiate → decide |
 
-Interactive docs: `http://localhost:8000/docs`
+Interactive docs: `http://localhost:8000/docs` (or `<cloud-run-url>/docs` for the live demo)
 
 ---
 
@@ -354,6 +363,55 @@ make docker-up
 docker-compose up postgres api
 docker-compose up dashboard
 ```
+
+---
+
+## Deployment
+
+The FastAPI backend runs on **Google Cloud Run** — fully managed, serverless, auto-scaling to zero when idle. The live demo linked at the top of this README points at the `agentic-mamba` Cloud Run service deployed in `europe-west2` (London).
+
+### Why Cloud Run?
+
+- **Auto-scales to zero** — zero cost while idle, fits comfortably in the Cloud Run free tier for demo traffic.
+- **HTTPS by default** — no TLS config needed.
+- **Cold start ~15 s** — the first request after a period of inactivity loads the PyTorch runtime; subsequent requests are sub-second.
+- **Capped at 3 instances** — prevents runaway spend if the URL ever gets hammered.
+
+### Try the live API
+
+```bash
+# Health check (should return 200 OK with model_loaded=true)
+curl https://<your-cloud-run-url>/health
+
+# Run a RUL prediction for engine #1
+curl -X POST https://<your-cloud-run-url>/predict \
+  -H 'Content-Type: application/json' \
+  -d '{"unit_id": 1, "window_size": 30}'
+
+# Run a full multi-agent negotiation cycle — the flagship demo
+curl -X POST https://<your-cloud-run-url>/mas/run \
+  -H 'Content-Type: application/json' \
+  -d '{"cycle": 1, "n_workers": 4}'
+```
+
+Interactive Swagger UI: **`<your-cloud-run-url>/docs`**
+
+### Deploying your own copy
+
+See **[DEPLOYMENT.md](DEPLOYMENT.md)** for a full step-by-step walkthrough (first-time `gcloud` users start there). The short version:
+
+```bash
+chmod +x deploy.sh
+./deploy.sh <YOUR_GCP_PROJECT_ID>
+```
+
+The script runs `gcloud builds submit` (remote build — no local Docker needed) and `gcloud run deploy` with sensible defaults (2 GiB RAM, 2 CPU, max 3 instances, scale-to-zero, public access).
+
+### Cost & serverless caveats
+
+- **Cost:** expected **$0/month** for a demo under the Cloud Run free tier (2 M req/month, 360k GB-sec RAM).
+- **SQLite on Cloud Run:** `data/assets.db` is baked into the image. Writes from `/predict` (which persist prediction history) work on the instance's ephemeral disk but **do not survive** scale-to-zero or instance recycling. For persistent writes, migrate to Cloud SQL (Postgres) by setting the `DB_URL` env var.
+- **Streamlit dashboard** is *not* deployed to Cloud Run in the default setup — it's designed to run locally against either localhost or the Cloud Run URL (set `API_BASE_URL`). A separate Cloud Run service for Streamlit is possible but out of scope for this portfolio demo.
 
 ---
 

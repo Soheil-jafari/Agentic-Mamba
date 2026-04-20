@@ -17,7 +17,7 @@ router = APIRouter(prefix="/predict", tags=["prediction"])
 
 
 @router.post("", response_model=PredictResponse)
-async def predict_rul(request: PredictRequest) -> PredictResponse:
+def predict_rul(request: PredictRequest) -> PredictResponse:
     """
     Run the Mamba SSM model to predict RUL and risk score for an asset.
 

@@ -1,2 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
 .venv/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Environment
+.env
+*.env.local
+
+# Data (too large for git)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Model checkpoints
+checkpoints/*
+!checkpoints/.gitkeep
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# IDE
 .idea/
+.vscode/
+*.swp
+*.swo
+
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# Database
+data/*.db
+*.db
+
+.claude/
+
+# Logs
+*.log
+logs/
+
+# Docker
+.docker/
+
+# GCP / Cloud Run — never commit service account keys
+credentials.json
+service-account*.json
+gcp-key*.json
+*-key.json
+key.json
