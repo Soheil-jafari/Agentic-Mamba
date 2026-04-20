@@ -43,10 +43,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /root/.local /root/.local
 
 # Copy application source (respects .dockerignore)
+# Copy application source (respects .dockerignore)
 COPY . .
 
+# Explicitly copy the checkpoint to guarantee it's in the image
+# (defensive — catches cases where .dockerignore or build context misses it)
+COPY checkpoints/mamba_rul.pt /app/checkpoints/mamba_rul.pt
+
 # Ensure runtime directories exist
-RUN mkdir -p data/raw data/processed checkpoints
+RUN mkdir -p data/raw data/processed
 
 # Seed demo SQLite DB so /predict works out of the box on Cloud Run.
 # --dataset synthetic skips the NASA download and generates data offline,
